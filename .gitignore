@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Build outputs (built fresh on Render)
+dist/
+client/dist/
+build/
+*.tsbuildinfo
+
+# Environment & Secrets (NEVER commit these)
+.env
+.env.*
+!.env.example
+client_secret*.json
+*credentials*.json
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Uploads / temp / generated media drafts
+uploads/
+tmp/
+*.mp4
+*.mp3
+*.webm
+*.wav
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

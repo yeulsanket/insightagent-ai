@@ -1,0 +1,201 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --apple-silver-bg: #f5f5f7;
+  --apple-card: rgba(255, 255, 255, 0.88);
+  --apple-hairline: #d2d2d7;
+  --apple-hairline-soft: #e5e5ea;
+  --apple-ink: #1d1d1f;
+  --apple-muted: #6e6e73;
+  --apple-subtle: #86868b;
+  --apple-blue: #0071e3;
+  --apple-blue-hover: #0077ed;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--apple-silver-bg);
+  background-image:
+    radial-gradient(ellipse 70% 45% at 20% 0%, rgba(255, 255, 255, 0.9), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 85% 0%, rgba(218, 222, 232, 0.45), transparent 60%);
+  color: var(--apple-ink);
+  letter-spacing: -0.008em;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Apple Frosted Silver Surfaces */
+.surface-card {
+  background: var(--apple-card);
+  border: 1px solid rgba(210, 210, 215, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 14px -4px rgba(0, 0, 0, 0.045);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+
+.surface-card-hover {
+  transition: transform 240ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    border-color 220ms ease,
+    box-shadow 260ms ease;
+}
+
+.surface-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(134, 134, 139, 0.45);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 14px 32px -14px rgba(0, 0, 0, 0.1);
+}
+
+.surface-inset {
+  background: rgba(245, 245, 247, 0.85);
+  border: 1px solid rgba(210, 210, 215, 0.55);
+}
+
+/* Brushed Anodized Silver Hero */
+.blinkit-hero {
+  background: linear-gradient(145deg, #ffffff 0%, #f2f3f6 48%, #e5e7ec 100%);
+  border: 1px solid rgba(210, 210, 215, 0.8);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 16px 40px -22px rgba(29, 29, 31, 0.18);
+}
+
+/* Surgical Apple System Blue Primary Action */
+.btn-primary {
+  background: linear-gradient(180deg, #0077ed 0%, #0071e3 100%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 14px -4px rgba(0, 113, 227, 0.42);
+  transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 8px 20px -6px rgba(0, 113, 227, 0.5);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Brushed Aluminum Secondary Pill */
+.btn-yellow {
+  background: linear-gradient(180deg, #ffffff 0%, #eceef2 100%);
+  color: #1d1d1f;
+  border: 1px solid rgba(210, 210, 215, 0.9);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 6px rgba(0, 0, 0, 0.04);
+  transition: transform 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+
+.btn-yellow:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffffff 0%, #e4e6eb 100%);
+  border-color: #aeaeb2;
+  transform: translateY(-1px);
+}
+
+/* Smooth Keynote Animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 420ms cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+
+@keyframes pulseSoft {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(0.92);
+  }
+}
+
+.animate-pulse-soft {
+  animation: pulseSoft 2.2s ease-in-out infinite;
+}
+
+@keyframes flowDot {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(200%);
+    opacity: 0;
+  }
+}
+
+.animate-flow-dot {
+  animation: flowDot 2.8s ease-in-out infinite;
+}
+
+/* Ultra-subtle macOS Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(134, 134, 139, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(110, 110, 115, 0.55);
+}
+
+@media print {
+  aside,
+  header {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #1d1d1f !important;
+  }
+  .report-paper {
+    background: #ffffff !important;
+    border: 1px solid #d2d2d7 !important;
+    box-shadow: none !important;
+  }
+}
