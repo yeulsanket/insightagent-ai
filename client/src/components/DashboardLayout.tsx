@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Network,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import { useAuth } from '../context/AuthContext';
 
 const navItems = [
   { label: 'Overview', to: '/dashboard', icon: LayoutDashboard },
+  { label: 'BI Studio', to: '/powerbi', icon: Network, badge: 'PRO' },
   { label: 'Business HQ', to: '/business', icon: Briefcase, badge: '3D' },
   { label: 'Datasets', to: '/datasets', icon: Database },
   { label: 'Agent Studio', to: '/agent-studio', icon: Bot, badge: 'AI' },
@@ -27,6 +29,7 @@ const navItems = [
 
 const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
   '/dashboard': { title: 'Overview', subtitle: 'Workspace summary & live pipeline' },
+  '/powerbi': { title: 'BI Studio', subtitle: 'Data modeling, DAX measures & cross-filtering' },
   '/business': { title: 'Business HQ', subtitle: 'Executive metrics, 3D models & strategy' },
   '/datasets': { title: 'Datasets', subtitle: 'Ingestion, GridFS archive & profiling' },
   '/agent-studio': { title: 'Agent Studio', subtitle: 'Multi-agent reasoning & live trace' },

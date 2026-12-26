@@ -6,6 +6,7 @@ import agentRoutes from './agent.routes.js';
 import reportRoutes from './report.routes.js';
 import metricsRoutes from './metrics.routes.js';
 import docsRoutes from './docs.routes.js';
+import powerbiRoutes from './powerbi.routes.js';
 
 const router = Router();
 
@@ -16,5 +17,6 @@ router.use('/agents', agentRoutes);
 router.use('/reports', reportRoutes);
 router.use('/metrics', metricsRoutes);
 router.use('/docs', docsRoutes);
+router.use('/models', powerbiRoutes);
 
 export default router;

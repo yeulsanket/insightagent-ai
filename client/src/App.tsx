@@ -32,6 +32,9 @@ const MetricsPage = lazy(() =>
 const BusinessHQPage = lazy(() =>
   import('./pages/BusinessHQPage').then((m) => ({ default: m.BusinessHQPage }))
 );
+const PowerBIStudioPage = lazy(() =>
+  import('./pages/PowerBIStudioPage').then((m) => ({ default: m.PowerBIStudioPage }))
+);
 
 function RouteFallback() {
   return (
@@ -51,6 +54,14 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/shared/:token" element={<SharedReportPage />} />
+            <Route
+              path="/powerbi"
+              element={
+                <ProtectedRoute>
+                  <PowerBIStudioPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/business"
               element={
