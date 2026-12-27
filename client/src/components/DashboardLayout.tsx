@@ -5,7 +5,6 @@ import {
   Bot,
   Briefcase,
   Database,
-  ExternalLink,
   FileBarChart2,
   LayoutDashboard,
   LogOut,
@@ -24,17 +23,17 @@ const navItems = [
   { label: 'Datasets', to: '/datasets', icon: Database },
   { label: 'Agent Studio', to: '/agent-studio', icon: Bot, badge: 'AI' },
   { label: 'Reports', to: '/reports', icon: FileBarChart2 },
-  { label: 'Observability', to: '/metrics', icon: Activity },
+  { label: 'Performance', to: '/metrics', icon: Activity },
 ];
 
 const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
-  '/dashboard': { title: 'Overview', subtitle: 'Workspace summary & live pipeline' },
-  '/powerbi': { title: 'BI Studio', subtitle: 'Data modeling, DAX measures & cross-filtering' },
-  '/business': { title: 'Business HQ', subtitle: 'Executive metrics, 3D models & strategy' },
-  '/datasets': { title: 'Datasets', subtitle: 'Ingestion, GridFS archive & profiling' },
-  '/agent-studio': { title: 'Agent Studio', subtitle: 'Multi-agent reasoning & live trace' },
-  '/reports': { title: 'Reports', subtitle: 'Executive documents & read-only links' },
-  '/metrics': { title: 'Observability', subtitle: 'System metrics & verification telemetry' },
+  '/dashboard': { title: 'Overview', subtitle: 'Your business at a glance' },
+  '/powerbi': { title: 'BI Studio', subtitle: 'Interactive dashboards, models & KPIs' },
+  '/business': { title: 'Business HQ', subtitle: 'Revenue, margins, leaders & growth moves' },
+  '/datasets': { title: 'Datasets', subtitle: 'Upload & organize your business files' },
+  '/agent-studio': { title: 'Agent Studio', subtitle: 'Ask questions, get verified answers' },
+  '/reports': { title: 'Reports', subtitle: 'Executive briefs & shareable links' },
+  '/metrics': { title: 'Performance', subtitle: 'AI reliability & report reach' },
 };
 
 export function DashboardLayout({ children }: { children: ReactNode }) {
@@ -59,9 +58,9 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   const currentMeta =
     PAGE_TITLES[location.pathname] ||
     (location.pathname.startsWith('/datasets/')
-      ? { title: 'Dataset Studio', subtitle: 'Profiling, exploration & refinement' }
+      ? { title: 'Business File', subtitle: 'Key metrics, visuals & exploration' }
       : location.pathname.startsWith('/reports/')
-        ? { title: 'Executive Report', subtitle: 'Print, export & sharing' }
+        ? { title: 'Executive Report', subtitle: 'Print, download & share' }
         : { title: 'InsightAgent', subtitle: 'Intelligence, refined.' });
 
   return (
@@ -138,18 +137,6 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             );
           })}
 
-          <div className="px-3 pt-6 pb-2 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#86868B]">
-            Developer
-          </div>
-          <a
-            href="/api/docs"
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-medium text-[#6E6E73] hover:bg-[#F2F2F5] hover:text-[#1D1D1F] transition-colors"
-          >
-            <ExternalLink className="h-4 w-4 text-[#86868B]" />
-            API Reference
-          </a>
         </nav>
 
         <div className="p-3.5 border-t border-[#E5E5EA]/80 space-y-2">
@@ -207,7 +194,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             </Link>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#F2F2F5] text-[#1D1D1F] border border-[#D2D2D7]/70">
               <span className="h-1.5 w-1.5 rounded-full bg-[#28CD41] animate-pulse-soft" />
-              Ready
+              Online
             </span>
           </div>
         </header>

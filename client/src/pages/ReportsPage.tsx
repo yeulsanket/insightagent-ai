@@ -259,8 +259,8 @@ export function ReportsPage() {
                   </div>
 
                   <p className="text-xs text-[#6E6E73] font-mono">
-                    {rep.datasetSnapshot?.name} · {rep.datasetSnapshot?.rowCount} rows · Q{' '}
-                    {rep.datasetSnapshot?.qualityScore}/100
+                    {rep.datasetSnapshot?.name} · {(rep.datasetSnapshot?.rowCount ?? 0).toLocaleString()} records ·{' '}
+                    {rep.datasetSnapshot?.qualityScore ?? 0}% confidence
                   </p>
 
                   <div className="flex items-center justify-between pt-2 border-t border-[#E5E5EA] text-xs text-[#6E6E73]">

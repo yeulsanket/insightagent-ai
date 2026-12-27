@@ -15,6 +15,7 @@ const openApiSpec = {
     { name: 'Datasets', description: 'CSV/XLSX/JSON upload (GridFS), EDA & cleaning' },
     { name: 'Agents', description: '6-Agent pipeline (SSE), sessions & audit runs' },
     { name: 'Reports', description: 'Executive reports, exports & public sharing' },
+    { name: 'Models', description: 'Power BI Studio data modeling, relationships & safe DAX evaluation' },
     { name: 'Metrics', description: 'Observability & usage aggregations' },
   ],
   paths: {
@@ -92,6 +93,19 @@ const openApiSpec = {
     },
     '/metrics': {
       get: { tags: ['Metrics'], summary: 'MongoDB aggregated workspace & AI observability metrics', responses: { 200: { description: 'OK' } } },
+    },
+    '/models': {
+      get: { tags: ['Models'], summary: 'Get or initialize default Power BI data model', responses: { 200: { description: 'OK' } } },
+    },
+    '/models/{id}': {
+      get: { tags: ['Models'], summary: 'Get specific Power BI data model', responses: { 200: { description: 'OK' } } },
+      put: { tags: ['Models'], summary: 'Save tables, relationships, measures, calc columns & report pages', responses: { 200: { description: 'OK' } } },
+    },
+    '/models/{id}/auto-relationships': {
+      post: { tags: ['Models'], summary: 'Auto-detect star-schema relationships between tables', responses: { 200: { description: 'OK' } } },
+    },
+    '/models/{id}/evaluate': {
+      post: { tags: ['Models'], summary: 'Safely evaluate a DAX measure expression (no eval)', responses: { 200: { description: 'OK' } } },
     },
   },
 };

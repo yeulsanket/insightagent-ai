@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   AlertCircle,
@@ -51,7 +51,7 @@ interface MetricsData {
   }>;
 }
 
-const COLORS = ['#0071E3', '#0071E3'];
+const COLORS = ['#0071E3', '#1D1D1F'];
 
 export function MetricsPage() {
   const [metrics, setMetrics] = useState<MetricsData | null>(null);
@@ -82,24 +82,14 @@ export function MetricsPage() {
           <div>
             <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#1D1D1F] flex items-center gap-2">
               <Activity className="h-6 w-6 text-[#0071E3]" />
-              Observability &amp; Metrics
+              Performance Summary
             </h2>
             <p className="text-xs text-[#6E6E73] mt-1">
-              Live MongoDB aggregation pipelines measuring dataset health, AI latency &amp;
-              verification reliability.
+              Track decision confidence, answer reliability, and executive report reach.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <a
-              href="/api/docs"
-              target="_blank"
-              rel="noreferrer"
-              className="btn-yellow inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Swagger API Docs
-            </a>
             <button
               onClick={loadMetrics}
               disabled={loading}
@@ -121,7 +111,7 @@ export function MetricsPage() {
         {loading && !metrics ? (
           <div className="py-20 flex items-center justify-center gap-2 text-[#6E6E73] text-sm">
             <Loader2 className="h-5 w-5 animate-spin text-[#0071E3]" />
-            Aggregating metrics from MongoDB...
+            Loading performance summary...
           </div>
         ) : metrics ? (
           <>
@@ -278,6 +268,17 @@ export function MetricsPage() {
             </div>
           </>
         ) : null}
+        <div className="pt-2 text-right">
+          <a
+            href="/api/docs"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-[11px] text-[#86868B] hover:text-[#1D1D1F] transition"
+          >
+            <ExternalLink className="h-3 w-3" />
+            Technical API Docs
+          </a>
+        </div>
       </div>
     </DashboardLayout>
   );

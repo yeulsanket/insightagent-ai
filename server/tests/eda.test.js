@@ -76,3 +76,18 @@ test('rowsToCsv neutralizes spreadsheet formula injection', () => {
   assert.ok(csv.includes("'=HYPERLINK"), 'Formula cell should be prefixed with single quote');
   assert.ok(csv.includes('-25'), 'Negative numbers must remain intact');
 });
+
+test('parseDatasetBuffer sanitizes prototype-pollution and MongoDB operator headers', async () => {
+  const maliciousCsv = [
+    '__proto__,constructor,$ne,user.email',
+    'a,b,c,d',
+  ].join('\n');
+  const { headers, rows } = await parseDatasetBuffer(
+    Buffer.from(maliciousCsv, 'utf8'),
+    'csv'
+  );
+  assert.ok(!headers.includes('__proto__'));
+  assert.ok(!headers.includes('constructor'));
+  assert.ok(headers.every((h) => !h.includes('$') && !h.includes('.')));
+  assert.equal(rows.length, 1);
+});

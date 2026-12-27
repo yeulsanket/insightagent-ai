@@ -41,6 +41,12 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+if (parsed.data.JWT_ACCESS_SECRET === parsed.data.JWT_REFRESH_SECRET) {
+  console.error('Invalid environment configuration:');
+  console.error('  - JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be distinct values.');
+  process.exit(1);
+}
+
 export const env = {
   ...parsed.data,
   isProd: parsed.data.NODE_ENV === 'production',

@@ -142,8 +142,7 @@ export function DatasetsPage() {
               Datasets
             </h2>
             <p className="text-sm text-[#6E6E73] mt-1">
-              Upload CSV, Excel, or JSON files for instant profiling, outlier detection, and
-              cleaning.
+              Upload your sales, finance, or operations file for instant executive insights.
             </p>
           </div>
           <button
@@ -197,13 +196,12 @@ export function DatasetsPage() {
           </div>
 
           <h3 className="font-display text-base font-extrabold text-[#1D1D1F]">
-            {uploading ? 'Uploading & running Auto EDA...' : 'Drop your dataset here, or browse'}
+            {uploading ? 'Analyzing your file...' : 'Drop your file here, or browse'}
           </h3>
           <p className="text-xs text-[#6E6E73] mt-1.5">
             Supports <span className="font-mono font-semibold text-[#1D1D1F]">.csv</span>,{' '}
             <span className="font-mono font-semibold text-[#1D1D1F]">.xlsx</span>,{' '}
-            <span className="font-mono font-semibold text-[#1D1D1F]">.json</span> — max 25 MB. Raw
-            files archived safely in MongoDB GridFS.
+            <span className="font-mono font-semibold text-[#1D1D1F]">.json</span> — up to 25 MB, privately stored.
           </p>
         </div>
 
@@ -253,17 +251,19 @@ export function DatasetsPage() {
                       <div className="text-sm font-extrabold text-[#1D1D1F] tabular-nums">
                         {ds.rowCount.toLocaleString()}
                       </div>
-                      <div className="text-[10px] text-[#6E6E73] font-semibold uppercase">Rows</div>
+                      <div className="text-[10px] text-[#6E6E73] font-semibold uppercase">Records</div>
                     </div>
                     <div className="rounded-xl bg-[#F5F5F7] border border-[#E5E5EA] p-2">
                       <div className="text-sm font-extrabold text-[#1D1D1F] tabular-nums">
                         {ds.columnCount}
                       </div>
-                      <div className="text-[10px] text-[#6E6E73] font-semibold uppercase">Cols</div>
+                      <div className="text-[10px] text-[#6E6E73] font-semibold uppercase">Metrics</div>
                     </div>
                     <div className="rounded-xl bg-[#F0F1F5] border border-[#D2D2D7] p-2">
-                      <div className="text-sm font-extrabold text-[#1D1D1F]">v{ds.version}</div>
-                      <div className="text-[10px] text-[#515154] font-semibold uppercase">Ver</div>
+                      <div className="text-sm font-extrabold text-[#1D1D1F]">
+                        {ds.qualityScore >= 90 ? 'Ready' : ds.qualityScore >= 75 ? 'Good' : 'Review'}
+                      </div>
+                      <div className="text-[10px] text-[#515154] font-semibold uppercase">Status</div>
                     </div>
                   </div>
 
@@ -272,12 +272,9 @@ export function DatasetsPage() {
                       <span className="uppercase font-mono font-bold px-1.5 py-0.5 rounded bg-[#F2F2F5] text-[#2C2C2E] border border-[#D2D2D7]">
                         {ds.fileType}
                       </span>
-                      {ds.duplicateRows > 0 && (
-                        <span className="text-amber-700 font-semibold">{ds.duplicateRows} dups</span>
-                      )}
-                      {ds.totalNullCells > 0 && (
-                        <span className="text-red-600 font-semibold">{ds.totalNullCells} nulls</span>
-                      )}
+                      <span className="text-[#6E6E73] font-medium">
+                        {ds.qualityScore}% confidence
+                      </span>
                     </div>
 
                     <div className="flex items-center gap-1.5">

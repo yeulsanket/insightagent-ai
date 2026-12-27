@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -10,6 +10,7 @@ import {
   FileBarChart2,
   FileSpreadsheet,
   GitBranch,
+  Network,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -25,18 +26,26 @@ import type { ApiResponse, HealthData } from '../types/auth';
 import type { DatasetSummary } from '../types/dataset';
 
 const agentPipeline = [
-  { name: 'Planner', role: 'Breaks prompt into tool calls', icon: GitBranch, tint: 'bg-[#F0F1F5] text-[#1D1D1F] border-[#D2D2D7]' },
-  { name: 'Quality', role: 'Audits nulls & outliers', icon: ShieldCheck, tint: 'bg-[#EBF3FC] text-[#0071E3] border-[#BBD6F4]' },
-  { name: 'Analyst', role: 'Executes exact math tools', icon: Wrench, tint: 'bg-[#F0F1F5] text-[#1D1D1F] border-[#D2D2D7]' },
-  { name: 'Visualizer', role: 'Builds Recharts specs', icon: Activity, tint: 'bg-[#EBF3FC] text-[#0071E3] border-[#BBD6F4]' },
-  { name: 'Reporter', role: 'Drafts executive insights', icon: Sparkles, tint: 'bg-[#F0F1F5] text-[#1D1D1F] border-[#D2D2D7]' },
-  { name: 'Verifier', role: 'Grounds every number', icon: CheckCircle2, tint: 'bg-[#EBF3FC] text-[#0071E3] border-[#BBD6F4]' },
+  { name: 'Understand', role: 'Reads your business question', icon: GitBranch, tint: 'bg-[#F0F1F5] text-[#1D1D1F] border-[#D2D2D7]' },
+  { name: 'Check', role: 'Ensures numbers are reliable', icon: ShieldCheck, tint: 'bg-[#EBF3FC] text-[#0071E3] border-[#BBD6F4]' },
+  { name: 'Calculate', role: 'Runs accurate totals & trends', icon: Wrench, tint: 'bg-[#F0F1F5] text-[#1D1D1F] border-[#D2D2D7]' },
+  { name: 'Visualize', role: 'Builds clear executive charts', icon: Activity, tint: 'bg-[#EBF3FC] text-[#0071E3] border-[#BBD6F4]' },
+  { name: 'Summarize', role: 'Highlights key decisions', icon: Sparkles, tint: 'bg-[#F0F1F5] text-[#1D1D1F] border-[#D2D2D7]' },
+  { name: 'Verify', role: 'Confirms every figure', icon: CheckCircle2, tint: 'bg-[#EBF3FC] text-[#0071E3] border-[#BBD6F4]' },
 ];
 
 const modules = [
   {
-    title: 'Dataset Studio',
-    desc: 'Drag & drop CSV, Excel, or JSON. Run instant profiling, IQR outlier checks, and versioned cleaning.',
+    title: 'BI Studio',
+    desc: 'Interactive executive dashboards, linked business tables, KPIs, and one-click filtering.',
+    to: '/powerbi',
+    cta: 'Open BI Studio',
+    icon: Network,
+    iconBg: 'bg-[#F0F1F5] text-[#1D1D1F]',
+  },
+  {
+    title: 'Datasets',
+    desc: 'Drop in your Excel or CSV sales files and get instant business summaries ready for decisions.',
     to: '/datasets',
     cta: 'Open Datasets',
     icon: FileSpreadsheet,
@@ -44,25 +53,25 @@ const modules = [
   },
   {
     title: 'Agent Studio',
-    desc: 'Ask natural-language questions and watch all 6 agents stream execution traces & charts live via SSE.',
+    desc: 'Ask any business question in plain English and get verified answers with clear charts.',
     to: '/agent-studio',
-    cta: 'Launch AI Analyst',
+    cta: 'Ask a Question',
     icon: Bot,
     iconBg: 'bg-[#F0F1F5] text-[#1D1D1F]',
   },
   {
     title: 'Executive Reports',
-    desc: 'Compile boardroom-ready PDF/HTML/Markdown reports and publish revocable read-only share links.',
+    desc: 'Generate boardroom-ready PDF reports and share clean read-only links with your team.',
     to: '/reports',
     cta: 'View Reports',
     icon: FileBarChart2,
     iconBg: 'bg-[#EBF3FC] text-[#0071E3]',
   },
   {
-    title: 'Observability & Metrics',
-    desc: 'Monitor MongoDB aggregations for agent latency, verification pass rates, and Swagger API specs.',
+    title: 'Performance',
+    desc: 'Track verified answers delivered, decision reliability, and executive report views.',
     to: '/metrics',
-    cta: 'Inspect Metrics',
+    cta: 'View Performance',
     icon: Activity,
     iconBg: 'bg-[#F0F1F5] text-[#1D1D1F]',
   },
@@ -110,21 +119,14 @@ export function DashboardPage() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        {/* Blinkit Yellow Hero Banner */}
+        {/* Apple Silver Executive Hero Banner */}
         <section className="blinkit-hero rounded-3xl p-6 sm:p-8 lg:p-9 relative overflow-hidden">
           <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-white text-[#0071E3] shadow-sm">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#0071E3] animate-pulse-soft" />
-                  {dbConnected ? 'Atlas Connected' : checking ? 'Connecting...' : 'DB Offline'}
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full bg-[#1D1D1F]/10 text-[#1D1D1F]">
-                  API {health ? `up · ${health.uptimeSeconds}s` : 'checking'}
-                </span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#1D1D1F] text-[#0071E3]">
-                  <Zap className="h-3 w-3 fill-[#0071E3]" />
-                  6-Agent Engine
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-white text-[#1D1D1F] shadow-sm">
+                  <span className={`h-1.5 w-1.5 rounded-full ${dbConnected ? 'bg-[#28CD41]' : 'bg-[#0071E3]'} animate-pulse-soft`} />
+                  {dbConnected ? 'Executive Workspace Ready' : checking ? 'Loading...' : 'Offline'}
                 </span>
               </div>
 
@@ -132,8 +134,8 @@ export function DashboardPage() {
                 Welcome back, {user?.name.split(' ')[0]}.
               </h2>
               <p className="text-sm text-[#1D1D1F]/80 font-medium leading-relaxed">
-                Upload spreadsheets, run automated EDA, or ask our 6-agent AI team — answers,
-                charts, and verified reports delivered in seconds.
+                See your revenue, margins, top performers, and verified next moves — no spreadsheets,
+                no guesswork.
               </p>
             </div>
 
@@ -178,7 +180,7 @@ export function DashboardPage() {
           <Link to="/datasets" className="surface-card surface-card-hover rounded-2xl p-5 block">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs font-semibold text-[#6E6E73]">Datasets Indexed</p>
+                <p className="text-xs font-semibold text-[#6E6E73]">Business Files</p>
                 <p className="font-display text-3xl font-extrabold text-[#1D1D1F] tabular-nums mt-1.5">
                   {datasets.length}
                 </p>
@@ -188,7 +190,7 @@ export function DashboardPage() {
               </div>
             </div>
             <p className="text-xs text-[#86868B] mt-3 font-mono tabular-nums">
-              {totalRows.toLocaleString()} rows in Atlas
+              {totalRows.toLocaleString()} records ready
             </p>
           </Link>
 
@@ -197,7 +199,7 @@ export function DashboardPage() {
             className="surface-card surface-card-hover rounded-2xl p-5 flex items-center justify-between gap-3"
           >
             <div>
-              <p className="text-xs font-semibold text-[#6E6E73]">Avg Quality Score</p>
+              <p className="text-xs font-semibold text-[#6E6E73]">Data Confidence</p>
               <p className="font-display text-3xl font-extrabold text-[#1D1D1F] tabular-nums mt-1.5">
                 {datasets.length > 0 ? avgQuality : '—'}
                 {datasets.length > 0 && (
@@ -205,7 +207,7 @@ export function DashboardPage() {
                 )}
               </p>
               <p className="text-xs text-[#86868B] mt-3">
-                {datasets.length > 0 ? 'Completeness & IQR health' : 'Upload a file to score'}
+                {datasets.length > 0 ? (avgQuality >= 90 ? 'Verified for decisions' : 'Ready for review') : 'Upload a file to score'}
               </p>
             </div>
             <QualityRing score={datasets.length > 0 ? avgQuality : 0} size={60} strokeWidth={5.5} />
@@ -214,7 +216,7 @@ export function DashboardPage() {
           <Link to="/agent-studio" className="surface-card surface-card-hover rounded-2xl p-5 block">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs font-semibold text-[#6E6E73]">AI Agent Runs</p>
+                <p className="text-xs font-semibold text-[#6E6E73]">Answers Delivered</p>
                 <p className="font-display text-3xl font-extrabold text-[#1D1D1F] tabular-nums mt-1.5">
                   {agentRunCount}
                 </p>
@@ -224,14 +226,14 @@ export function DashboardPage() {
               </div>
             </div>
             <p className="text-xs text-[#0071E3] mt-3 inline-flex items-center gap-1 font-bold">
-              Stream live trace <ArrowUpRight className="h-3.5 w-3.5" />
+              Ask a question <ArrowUpRight className="h-3.5 w-3.5" />
             </p>
           </Link>
 
           <Link to="/reports" className="surface-card surface-card-hover rounded-2xl p-5 block">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs font-semibold text-[#6E6E73]">Executive Reports</p>
+                <p className="text-xs font-semibold text-[#6E6E73]">Boardroom Reports</p>
                 <p className="font-display text-3xl font-extrabold text-[#1D1D1F] tabular-nums mt-1.5">
                   {reportCount}
                 </p>
@@ -251,11 +253,10 @@ export function DashboardPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
             <div>
               <h3 className="font-display text-base font-extrabold text-[#1D1D1F]">
-                Six Specialized Intelligence Agents
+                How Every Answer Is Verified
               </h3>
               <p className="text-xs text-[#6E6E73] mt-0.5">
-                Deterministic math runs inside isolated tools — AI plans, visualizes, and verifies
-                every number.
+                Every figure is calculated directly from your records and double-checked before you see it.
               </p>
             </div>
             <Link
@@ -371,7 +372,7 @@ export function DashboardPage() {
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-[#1D1D1F] truncate">{ds.name}</div>
                       <div className="text-[11px] text-[#6E6E73] font-mono mt-0.5 tabular-nums">
-                        {ds.rowCount.toLocaleString()} rows · {ds.columnCount} cols · v{ds.version}
+                        {ds.rowCount.toLocaleString()} records · {ds.columnCount} metrics
                       </div>
                     </div>
                     <QualityRing score={ds.qualityScore} size={38} strokeWidth={3.5} />

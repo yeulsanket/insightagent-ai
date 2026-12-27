@@ -20,11 +20,16 @@ function round(num, digits = 4) {
   return Math.round(num * factor) / factor;
 }
 
+const FORBIDDEN_HEADER_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function sanitizeHeaders(rawHeaders) {
   const seen = new Map();
   return rawHeaders.map((h, idx) => {
     const base = String(h ?? '').replace(/^\uFEFF/, '').trim() || `column_${idx + 1}`;
-    const clean = base.replace(/[.$]/g, '_'); // MongoDB safe field names
+    let clean = base.replace(/[.$]/g, '_'); // MongoDB safe field names
+    if (FORBIDDEN_HEADER_KEYS.has(clean.toLowerCase())) {
+      clean = `col_${clean}`;
+    }
     const count = seen.get(clean) || 0;
     seen.set(clean, count + 1);
     return count === 0 ? clean : `${clean}_${count + 1}`;

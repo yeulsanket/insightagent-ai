@@ -5,9 +5,9 @@ import { QualityRing } from './QualityRing';
 const bars = [34, 58, 46, 82, 68, 96, 74];
 
 const tracePreview = [
-  { agent: 'Planner', detail: 'Selected group_by_aggregate(region, revenue)', ms: '12ms' },
-  { agent: 'Analyst', detail: 'Verified math across 123 Atlas records', ms: '19ms' },
-  { agent: 'Verifier', detail: 'All numeric claims grounded (100% match)', ms: '4ms' },
+  { agent: 'Understand', detail: 'Revenue & margin by region', ms: 'Ready' },
+  { agent: 'Calculate', detail: 'Checked across all business records', ms: 'Exact' },
+  { agent: 'Verify', detail: 'Every figure confirmed', ms: '100%' },
 ];
 
 export function AuthShowcase() {
@@ -104,23 +104,23 @@ export function AuthShowcase() {
         </div>
       </div>
 
-      {/* Minimal Engineering Pillars */}
+      {/* Clean Business Value Pillars */}
       <div className="relative z-10 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-[#6E6E73]">
         <span className="inline-flex items-center gap-1.5">
           <Database className="h-3.5 w-3.5 text-[#1D1D1F]" />
-          MongoDB Atlas + GridFS
+          Private &amp; Secure
         </span>
         <span className="inline-flex items-center gap-1.5">
           <GitBranch className="h-3.5 w-3.5 text-[#1D1D1F]" />
-          Live SSE Streaming
+          Instant Visuals
         </span>
         <span className="inline-flex items-center gap-1.5">
           <ShieldCheck className="h-3.5 w-3.5 text-[#1D1D1F]" />
-          Grounded Verifier
+          Verified Numbers
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Cpu className="h-3.5 w-3.5 text-[#1D1D1F]" />
-          Zero LLM Math
+          Boardroom Reports
         </span>
       </div>
     </div>

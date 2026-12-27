@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { Report } from '../models/Report.js';
+import { DatasetRow } from '../models/DatasetRow.js';
 import { AnalysisSession } from '../models/AnalysisSession.js';
 import { getOwnedDatasetDoc } from './dataset.service.js';
 import { generateJsonWithGemini, isGeminiConfigured } from '../agents/geminiClient.js';
@@ -14,75 +15,225 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-function buildChartsFromDataset(dataset, session) {
-  const charts = [];
+function numVal(v) {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  if (typeof v === 'string') {
+    const n = Number(v.replace(/,/g, '').trim());
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
+}
 
-  // Prefer charts produced during the linked Agent Studio session
+function groupSum(rows, catCol, metricCol, limit = 7) {
+  const map = new Map();
+  for (const r of rows) {
+    const key = r[catCol];
+    if (key === null || key === undefined || key === '') continue;
+    const val = metricCol ? numVal(r[metricCol]) : 1;
+    if (val === null) continue;
+    const label = String(key).slice(0, 22);
+    map.set(label, (map.get(label) || 0) + val);
+  }
+  return [...map.entries()]
+    .map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, limit);
+}
+
+function buildChartsFromDataset(dataset, rows, session) {
+  const charts = [];
+  const usedTitles = new Set();
+  const pushChart = (spec) => {
+    if (!spec?.data?.length || usedTitles.has(spec.title)) return;
+    usedTitles.add(spec.title);
+    charts.push(spec);
+  };
+
+  // Prefer any custom visuals created during the linked Agent Studio session
   if (session?.messages?.length) {
     for (const msg of session.messages) {
       if (msg.role === 'assistant' && msg.chart?.data?.length) {
-        charts.push(msg.chart);
+        pushChart(msg.chart);
       }
-      if (charts.length >= 3) break;
+      if (charts.length >= 2) break;
     }
   }
 
-  // Add top numeric histogram if room
-  if (charts.length < 4) {
-    const numCol = dataset.columns.find(
-      (c) => c.inferredType === 'numeric' && c.stats?.histogram?.length
-    );
-    if (numCol) {
-      charts.push({
+  const numCols = dataset.columns.filter((c) => c.inferredType === 'numeric');
+  const catCols = dataset.columns.filter((c) => c.inferredType === 'categorical');
+  const dateCols = dataset.columns.filter((c) => c.inferredType === 'date');
+
+  const primaryMetric =
+    numCols.find((c) => /revenue|sales|amount|total|income/i.test(c.name)) || numCols[0];
+  const secondaryMetric =
+    numCols.find((c) => c.name !== primaryMetric?.name && /profit|margin|units|qty|quantity|rating/i.test(c.name)) ||
+    numCols.find((c) => c.name !== primaryMetric?.name);
+  const primaryCat =
+    catCols.find((c) => /region|area|city|state|country|segment/i.test(c.name)) || catCols[0];
+  const secondaryCat =
+    catCols.find((c) => c.name !== primaryCat?.name && /category|product|brand|channel|type/i.test(c.name)) ||
+    catCols.find((c) => c.name !== primaryCat?.name);
+  const dateCol = dateCols[0];
+
+  // 1. Vertical Column — Revenue by Primary Region/Segment (top winner highlighted blue)
+  if (primaryCat && primaryMetric && rows.length > 0) {
+    const data = groupSum(rows, primaryCat.name, primaryMetric.name, 7);
+    if (data.length >= 2) {
+      pushChart({
         type: 'bar',
-        title: `Distribution of ${numCol.name}`,
+        title: `${primaryMetric.name} by ${primaryCat.name}`,
         xKey: 'name',
         yKey: 'value',
-        summary: `Min ${numCol.stats.min} · Median ${numCol.stats.median} · Max ${numCol.stats.max}`,
-        data: numCol.stats.histogram.map((b) => ({ name: b.label, value: b.count })),
+        summary: `Top performer: "${data[0].name}" leads with ${data[0].value.toLocaleString()}.`,
+        data,
       });
     }
   }
 
-  // Add top categorical breakdown if room
-  if (charts.length < 4) {
-    const catCol = dataset.columns.find(
-      (c) => c.inferredType === 'categorical' && c.stats?.topValues?.length
-    );
-    if (catCol) {
-      const top = catCol.stats.topValues.slice(0, 6);
-      charts.push({
-        type: top.length <= 5 ? 'pie' : 'bar',
-        title: `Breakdown by ${catCol.name}`,
+  // 2. Smooth Area Trend — Performance Over Time
+  if (dateCol && primaryMetric && rows.length > 0) {
+    const trendMap = new Map();
+    for (const r of rows) {
+      const dRaw = r[dateCol.name];
+      const v = numVal(r[primaryMetric.name]);
+      if (!dRaw || v === null) continue;
+      const dt = new Date(String(dRaw));
+      if (Number.isNaN(dt.getTime())) continue;
+      const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      trendMap.set(key, (trendMap.get(key) || 0) + v);
+    }
+    let trend = [...trendMap.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 }));
+    if (trend.length < 2) {
+      // Fallback to daily points if single month dataset
+      const dayMap = new Map();
+      for (const r of rows) {
+        const dRaw = r[dateCol.name];
+        const v = numVal(r[primaryMetric.name]);
+        if (!dRaw || v === null) continue;
+        const dt = new Date(String(dRaw));
+        if (Number.isNaN(dt.getTime())) continue;
+        const key = dt.toISOString().slice(0, 10);
+        dayMap.set(key, (dayMap.get(key) || 0) + v);
+      }
+      trend = [...dayMap.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .slice(-18)
+        .map(([name, value]) => ({ name: name.slice(5), value: Math.round(value * 100) / 100 }));
+    }
+    if (trend.length >= 2) {
+      pushChart({
+        type: 'line',
+        title: `${primaryMetric.name} Trend Over Time`,
         xKey: 'name',
         yKey: 'value',
-        summary: `${catCol.uniqueCount} unique value(s) detected.`,
-        data: top.map((tv) => ({ name: tv.value, value: tv.count })),
+        summary: `Tracks momentum across ${trend.length} period(s).`,
+        data: trend,
       });
     }
   }
 
-  // Add missing values overview if any
-  const missingCols = dataset.columns.filter((c) => c.nullCount > 0);
-  if (missingCols.length > 0 && charts.length < 4) {
-    charts.push({
+  // 3. Donut Share Breakdown — Second Category
+  if (secondaryCat && primaryMetric && rows.length > 0) {
+    const shareData = groupSum(rows, secondaryCat.name, primaryMetric.name, 6);
+    if (shareData.length >= 2) {
+      const total = shareData.reduce((s, d) => s + d.value, 0) || 1;
+      const topPct = Math.round((shareData[0].value / total) * 100);
+      pushChart({
+        type: 'pie',
+        title: `Share by ${secondaryCat.name}`,
+        xKey: 'name',
+        yKey: 'value',
+        summary: `"${shareData[0].name}" captures ${topPct}% of total ${primaryMetric.name}.`,
+        data: shareData,
+      });
+    }
+  }
+
+  // 4. Horizontal Ranked Leaderboard — Top Individual Products/Segments
+  const rankCat = catCols.find(
+    (c) => /product|item|customer|rep|branch|city/i.test(c.name) && c.name !== primaryCat?.name
+  ) || secondaryCat || primaryCat;
+  if (rankCat && primaryMetric && rows.length > 0) {
+    const ranked = groupSum(rows, rankCat.name, primaryMetric.name, 6);
+    if (ranked.length >= 2) {
+      pushChart({
+        type: 'horizontal_bar',
+        title: `Top Ranked ${rankCat.name}s`,
+        xKey: 'name',
+        yKey: 'value',
+        summary: `Ranked leaderboard by total ${primaryMetric.name}.`,
+        data: ranked,
+      });
+    }
+  }
+
+  // 5. Driver Scatter Plot — Relationship Between Top Two Numeric Metrics
+  const topCorr = dataset.correlations?.topPairs?.[0];
+  const sX = topCorr?.colA || primaryMetric?.name;
+  const sY = topCorr?.colB || secondaryMetric?.name;
+  if (sX && sY && sX !== sY && rows.length >= 5) {
+    const pts = [];
+    for (const r of rows) {
+      const x = numVal(r[sX]);
+      const y = numVal(r[sY]);
+      if (x !== null && y !== null) pts.push({ x, y });
+      if (pts.length >= 90) break;
+    }
+    if (pts.length >= 5) {
+      pushChart({
+        type: 'scatter',
+        title: `${sX} vs ${sY}`,
+        xKey: 'x',
+        yKey: 'y',
+        summary:
+          topCorr
+            ? `Shows how ${sX} and ${sY} move together across your business.`
+            : `Distribution comparing ${sX} against ${sY}.`,
+        data: pts,
+      });
+    }
+  }
+
+  // 6. Comparative Balance Radar — Normalized Performance Index by Segment
+  if (primaryCat && primaryMetric && rows.length > 0) {
+    const stats = groupSum(rows, primaryCat.name, primaryMetric.name, 6);
+    const maxVal = stats[0]?.value || 1;
+    if (stats.length >= 3) {
+      pushChart({
+        type: 'radar',
+        title: `${primaryCat.name} Strength Index`,
+        xKey: 'name',
+        yKey: 'value',
+        summary: `Relative balance scored 0–100 against your leading ${primaryCat.name}.`,
+        data: stats.map((d) => ({
+          name: d.name,
+          value: Math.round((d.value / maxVal) * 100),
+        })),
+      });
+    }
+  }
+
+  // Final fallback: histogram if dataset has only numeric columns and no categories
+  if (charts.length < 2 && primaryMetric?.stats?.histogram?.length) {
+    pushChart({
       type: 'bar',
-      title: 'Missing Values by Column',
+      title: `${primaryMetric.name} Distribution`,
       xKey: 'name',
       yKey: 'value',
-      summary: `${dataset.quality.totalNullCells} total missing cell(s).`,
-      data: missingCols.map((c) => ({ name: c.name, value: c.nullCount })),
+      summary: `Typical value: ${primaryMetric.stats.median.toLocaleString()}.`,
+      data: primaryMetric.stats.histogram.map((b) => ({ name: b.label, value: b.count })),
     });
   }
 
-  return charts.slice(0, 4);
+  return charts.slice(0, 6);
 }
 
 function buildDeterministicContent(dataset, session) {
   const q = dataset.quality;
   const numericCols = dataset.columns.filter((c) => c.inferredType === 'numeric');
   const catCols = dataset.columns.filter((c) => c.inferredType === 'categorical');
-  const dateCols = dataset.columns.filter((c) => c.inferredType === 'date');
   const topCorr = dataset.correlations?.topPairs?.[0];
 
   const keyInsights = [];
@@ -108,64 +259,55 @@ function buildDeterministicContent(dataset, session) {
     );
   }
   if (topCorr) {
+    const dir = topCorr.value >= 0 ? 'rise together' : 'move in opposite directions';
     keyInsights.push(
-      `Strongest numeric correlation: ${topCorr.colA} ↔ ${topCorr.colB} (Pearson r = ${topCorr.value}).`
+      `Key driver: "${topCorr.colA}" and "${topCorr.colB}" ${dir} strongly.`
     );
   }
   if (catCols.length > 0 && catCols[0].stats?.topValues?.length) {
     const top = catCols[0].stats.topValues[0];
     keyInsights.push(
-      `Dominant "${catCols[0].name}" segment: "${top.value}" accounts for ${top.percent}% (${top.count} rows).`
+      `Top "${catCols[0].name}" performer: "${top.value}" drives ${top.percent}% of activity (${top.count} records).`
     );
   }
+  const readinessLabel = q.score >= 90 ? 'Verified & Boardroom-Ready' : q.score >= 75 ? 'Ready for Review' : 'Needs Quick Cleanup';
   keyInsights.push(
-    `Overall Data Quality Score stands at ${q.score}/100 (Completeness ${q.completeness}%, Uniqueness ${q.uniqueness}%, Validity ${q.validity}%).`
+    `Data readiness: ${readinessLabel} (${q.score}/100 confidence score).`
   );
 
   for (const issue of (q.issues || []).slice(0, 3)) {
     recommendations.push(issue.recommendation);
   }
-  if (q.totalOutliers > 0) {
-    recommendations.push('Use median-based KPIs when reporting skewed metrics with statistical outliers.');
-  }
   if (recommendations.length === 0) {
-    recommendations.push('Dataset is clean and well-structured; proceed to regular trend monitoring and stakeholder review.');
+    recommendations.push('Your data is clean and reliable — ready for executive decisions and ongoing tracking.');
   }
 
   const executiveSummary =
-    `This executive report analyzes "${dataset.name}" (v${dataset.version}), containing ` +
-    `${dataset.rowCount.toLocaleString()} rows across ${dataset.columnCount} columns ` +
-    `(${numericCols.length} numeric, ${catCols.length} categorical, ${dateCols.length} date). ` +
-    `Data quality scored ${q.score}/100 with ${q.duplicateRows} duplicate row(s), ` +
-    `${q.totalNullCells} missing cell(s), and ${q.totalOutliers} IQR outlier(s).` +
-    (session ? ` Includes findings synthesized from Agent Studio session "${session.title}".` : '');
+    `Executive overview of "${dataset.name}" covering ` +
+    `${dataset.rowCount.toLocaleString()} business records across ${dataset.columnCount} metrics. ` +
+    `Overall data confidence is ${q.score}/100 (${readinessLabel}).` +
+    (session ? ` Key answers from your session "${session.title}" are included below.` : '');
 
   const sections = [
     {
-      heading: 'Dataset Schema & Coverage',
-      body: `The dataset comprises ${dataset.columnCount} profiled columns with ${dataset.rowCount.toLocaleString()} records stored in MongoDB (original raw file archived in GridFS).`,
-      bullets: dataset.columns.slice(0, 12).map(
+      heading: 'Business Scope & Metrics',
+      body: `Summary of the ${dataset.rowCount.toLocaleString()} records analyzed across ${dataset.columnCount} key fields.`,
+      bullets: dataset.columns.slice(0, 10).map(
         (c) =>
-          `${c.name} (${c.inferredType}): ${c.uniqueCount} unique, ${c.nullCount} missing (${c.nullPercent}%)`
+          c.inferredType === 'numeric' && c.stats
+            ? `${c.name}: ranges ${c.stats.min} to ${c.stats.max} (typical: ${c.stats.median})`
+            : `${c.name}: ${c.uniqueCount} distinct values tracked`
       ),
-    },
-    {
-      heading: 'Data Quality & Risk Audit',
-      body: `Quality scoring evaluates completeness (50%), uniqueness (30%), and outlier validity (20%).`,
-      bullets:
-        q.issues?.length > 0
-          ? q.issues.slice(0, 6).map((i) => `[${i.severity.toUpperCase()}] ${i.message}`)
-          : ['No critical or medium data quality issues detected.'],
     },
   ];
 
   if (dataset.correlations?.topPairs?.length > 0) {
     sections.push({
-      heading: 'Statistical Relationships',
-      body: 'Top numeric pairs ranked by absolute Pearson correlation coefficient.',
+      heading: 'Key Performance Drivers',
+      body: 'Metrics that move most closely together across your business.',
       bullets: dataset.correlations.topPairs
         .slice(0, 5)
-        .map((p) => `${p.colA} ↔ ${p.colB}: r = ${p.value}`),
+        .map((p) => `${p.colA} & ${p.colB}: ${Math.abs(p.value) >= 0.7 ? 'Strong' : 'Moderate'} ${p.value >= 0 ? 'positive' : 'inverse'} link`),
     });
   }
 
@@ -173,8 +315,8 @@ function buildDeterministicContent(dataset, session) {
     const assistantAnswers = session.messages.filter((m) => m.role === 'assistant');
     if (assistantAnswers.length > 0) {
       sections.push({
-        heading: `AI Agent Analysis Highlights (${session.title})`,
-        body: `Key verified answers produced by the 6-agent orchestrator during interactive analysis.`,
+        heading: `Key Q&A Takeaways (${session.title})`,
+        body: `Verified answers from your recent business questions.`,
         bullets: assistantAnswers
           .slice(0, 5)
           .map((m) => `${m.verified ? '[Verified] ' : ''}${m.content}`),
@@ -240,7 +382,13 @@ ${JSON.stringify({
     }
   }
 
-  const charts = buildChartsFromDataset(dataset, session);
+  const rowDocs = await DatasetRow.find({ datasetId: datasetDoc._id })
+    .select('data -_id')
+    .limit(5000)
+    .lean();
+  const rows = rowDocs.map((r) => r.data);
+
+  const charts = buildChartsFromDataset(dataset, rows, session);
   const reportTitle =
     (title && title.trim()) ||
     `${dataset.name} — Executive Analysis Report (v${dataset.version})`;
@@ -343,17 +491,13 @@ export function renderReportMarkdown(report) {
     `## Executive Summary`,
     report.executiveSummary,
     '',
-    `## Dataset Snapshot`,
+    `## Executive Snapshot`,
     `| Metric | Value |`,
     `|---|---|`,
-    `| Rows | ${snap.rowCount ?? 0} |`,
-    `| Columns | ${snap.columnCount ?? 0} |`,
-    `| Quality Score | ${snap.qualityScore ?? 0}/100 |`,
-    `| Completeness | ${snap.completeness ?? 0}% |`,
-    `| Uniqueness | ${snap.uniqueness ?? 0}% |`,
-    `| Duplicates | ${snap.duplicateRows ?? 0} |`,
-    `| Missing Cells | ${snap.totalNullCells ?? 0} |`,
-    `| Outliers (IQR) | ${snap.totalOutliers ?? 0} |`,
+    `| Records Analyzed | ${(snap.rowCount ?? 0).toLocaleString()} |`,
+    `| Metrics Tracked | ${snap.columnCount ?? 0} |`,
+    `| Confidence Score | ${snap.qualityScore ?? 0}/100 |`,
+    `| Key Findings | ${(report.keyInsights || []).length} |`,
     '',
     `## Key Insights`,
     ...(report.keyInsights || []).map((ins) => `- ${ins}`),
@@ -391,49 +535,83 @@ export function renderReportHtml(report) {
     )
     .join('');
 
+  const chartsHtml = (report.charts || [])
+    .slice(0, 4)
+    .filter((c) => c.type !== 'scatter' && Array.isArray(c.data) && c.data.length > 0)
+    .map((c) => {
+      const items = c.data.slice(0, 6);
+      const maxV = Math.max(1, ...items.map((d) => Number(d[c.yKey]) || 0));
+      const bars = items
+        .map((d, i) => {
+          const val = Number(d[c.yKey]) || 0;
+          const pct = Math.max(4, Math.round((val / maxV) * 100));
+          const lbl = escapeHtml(String(d[c.xKey] ?? '').slice(0, 16));
+          const color = i === 0 ? '#0071e3' : '#86868b';
+          return `<div class="bar-row"><span class="bar-lbl">${lbl}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div><span class="bar-val">${val.toLocaleString()}</span></div>`;
+        })
+        .join('');
+      return `<div class="chart-card"><div class="chart-title">${escapeHtml(c.title)}</div>${c.summary ? `<div class="chart-sub">${escapeHtml(c.summary)}</div>` : ''}${bars}</div>`;
+    })
+    .join('');
+
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <title>${escapeHtml(report.title)}</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif; color: #0f172a; max-width: 860px; margin: 0 auto; padding: 36px 28px; line-height: 1.55; }
-    header { border-bottom: 2px solid #4f46e5; padding-bottom: 16px; margin-bottom: 24px; }
-    h1 { margin: 0 0 6px; font-size: 26px; color: #0f172a; }
-    .meta { color: #64748b; font-size: 12px; }
-    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 28px; }
-    .kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }
-    .kpi .label { font-size: 11px; color: #64748b; text-transform: uppercase; }
-    .kpi .val { font-size: 20px; font-weight: 700; color: #1e293b; margin-top: 4px; }
-    h2 { font-size: 16px; color: #312e81; margin: 24px 0 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
-    ul { margin: 8px 0; padding-left: 20px; }
-    li { margin-bottom: 5px; font-size: 14px; }
-    p { font-size: 14px; margin: 6px 0; }
-    .box { background: #eef2ff; border-left: 4px solid #4f46e5; padding: 12px 16px; border-radius: 6px; margin: 14px 0; }
-    footer { margin-top: 36px; border-top: 1px solid #e2e8f0; padding-top: 12px; font-size: 11px; color: #94a3b8; }
-    @media print { body { padding: 12px; } .no-print { display: none; } }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, sans-serif; color: #1d1d1f; background: #f5f5f7; margin: 0; padding: 32px 18px; line-height: 1.55; }
+    .sheet { max-width: 880px; margin: 0 auto; background: #fff; border: 1px solid #e5e5ea; border-radius: 24px; padding: 40px 36px; box-shadow: 0 12px 40px -20px rgba(0,0,0,0.12); }
+    header { background: linear-gradient(145deg, #ffffff 0%, #f2f3f6 55%, #e5e7ec 100%); border: 1px solid #e5e5ea; border-radius: 18px; padding: 24px; margin-bottom: 24px; }
+    .pill { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: #1d1d1f; color: #fff; padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
+    h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.025em; color: #1d1d1f; }
+    .meta { color: #6e6e73; font-size: 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 26px; }
+    .kpi { background: #f5f5f7; border: 1px solid #e5e5ea; border-radius: 14px; padding: 14px; }
+    .kpi .label { font-size: 10.5px; color: #6e6e73; text-transform: uppercase; font-weight: 600; letter-spacing: .04em; }
+    .kpi .val { font-size: 22px; font-weight: 700; color: #1d1d1f; margin-top: 4px; }
+    .charts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 18px 0 28px; }
+    .chart-card { background: #f9f9fb; border: 1px solid #e5e5ea; border-radius: 16px; padding: 16px; break-inside: avoid; }
+    .chart-title { font-size: 13px; font-weight: 700; color: #1d1d1f; }
+    .chart-sub { font-size: 11px; color: #6e6e73; margin: 2px 0 12px; }
+    .bar-row { display: grid; grid-template-columns: 96px 1fr 68px; gap: 8px; align-items: center; margin-bottom: 7px; font-size: 11px; }
+    .bar-lbl { color: #48484a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { background: #e5e5ea; height: 8px; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #1d1d1f; }
+    h2 { font-size: 15px; color: #1d1d1f; margin: 24px 0 10px; border-bottom: 1px solid #e5e5ea; padding-bottom: 6px; letter-spacing: -0.015em; }
+    ul { margin: 8px 0; padding-left: 18px; }
+    li { margin-bottom: 6px; font-size: 13.5px; color: #2c2c2e; }
+    p { font-size: 13.5px; margin: 6px 0; color: #2c2c2e; }
+    .box { background: #ebf3fc; border-left: 4px solid #0071e3; padding: 14px 18px; border-radius: 10px; margin: 16px 0; font-size: 14px; }
+    footer { margin-top: 32px; border-top: 1px solid #e5e5ea; padding-top: 12px; font-size: 11px; color: #86868b; text-align: center; }
+    @media print { body { background: #fff; padding: 0; } .sheet { border: none; box-shadow: none; padding: 16px; } }
   </style>
 </head>
 <body>
-  <header>
-    <h1>${escapeHtml(report.title)}</h1>
-    <div class="meta">InsightAgent AI · Dataset: ${escapeHtml(snap.name)} (v${snap.version}) · Generated ${escapeHtml(new Date(report.createdAt).toLocaleString())}</div>
-  </header>
+  <div class="sheet">
+    <header>
+      <div class="pill">InsightAgent · Executive Brief</div>
+      <h1>${escapeHtml(report.title)}</h1>
+      <div class="meta">${escapeHtml(snap.name)} · Prepared ${escapeHtml(new Date(report.createdAt).toLocaleString())}</div>
+    </header>
 
-  <div class="box"><strong>Executive Summary:</strong> ${escapeHtml(report.executiveSummary)}</div>
+    <div class="box"><strong>Executive Summary:</strong> ${escapeHtml(report.executiveSummary)}</div>
 
-  <div class="kpis">
-    <div class="kpi"><div class="label">Quality Score</div><div class="val">${snap.qualityScore ?? 0}/100</div></div>
-    <div class="kpi"><div class="label">Rows</div><div class="val">${snap.rowCount ?? 0}</div></div>
-    <div class="kpi"><div class="label">Columns</div><div class="val">${snap.columnCount ?? 0}</div></div>
-    <div class="kpi"><div class="label">Outliers</div><div class="val">${snap.totalOutliers ?? 0}</div></div>
+    <div class="kpis">
+      <div class="kpi"><div class="label">Confidence</div><div class="val">${snap.qualityScore ?? 0}%</div></div>
+      <div class="kpi"><div class="label">Records</div><div class="val">${(snap.rowCount ?? 0).toLocaleString()}</div></div>
+      <div class="kpi"><div class="label">Metrics</div><div class="val">${snap.columnCount ?? 0}</div></div>
+      <div class="kpi"><div class="label">Key Findings</div><div class="val">${(report.keyInsights || []).length}</div></div>
+    </div>
+
+    ${chartsHtml ? `<section><h2>Visual Highlights</h2><div class="charts">${chartsHtml}</div></section>` : ''}
+    <section><h2>Key Insights</h2><ul>${insightsHtml}</ul></section>
+    <section><h2>Recommended Actions</h2><ul>${recsHtml}</ul></section>
+    ${sectionsHtml}
+
+    <footer>Prepared with InsightAgent · Intelligence, refined.</footer>
   </div>
-
-  <section><h2>Key Insights</h2><ul>${insightsHtml}</ul></section>
-  <section><h2>Recommendations</h2><ul>${recsHtml}</ul></section>
-  ${sectionsHtml}
-
-  <footer>Generated by InsightAgent AI · Use browser Print → Save as PDF to export.</footer>
 </body>
 </html>`;
 }

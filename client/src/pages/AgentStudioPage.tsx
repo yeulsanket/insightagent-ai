@@ -36,9 +36,9 @@ import type {
 const SUGGESTIONS = [
   'Show total revenue by region',
   'Show monthly revenue trend',
-  'Correlation between revenue and profit',
-  'Detect outliers in revenue',
-  'Audit data quality and recommend cleaning',
+  'What drives profit most?',
+  'Top 5 performing products',
+  'Show unusual spikes in revenue',
 ];
 
 const AGENT_ICONS: Record<string, typeof Bot> = {
@@ -184,16 +184,27 @@ export function AgentStudioPage() {
 
     try {
       const baseURL = import.meta.env.VITE_API_URL || '/api';
-      const response = await fetch(`${baseURL}/agents/analyze`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          datasetId: selectedDatasetId,
-          prompt: trimmed,
-          sessionId: activeSessionId || undefined,
-        }),
-      });
+      const doAnalyzeFetch = () =>
+        fetch(`${baseURL}/agents/analyze`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            datasetId: selectedDatasetId,
+            prompt: trimmed,
+            sessionId: activeSessionId || undefined,
+          }),
+        });
+
+      let response = await doAnalyzeFetch();
+      if (response.status === 401) {
+        try {
+          await api.post('/auth/refresh');
+          response = await doAnalyzeFetch();
+        } catch {
+          // fall through to standard error handling
+        }
+      }
 
       if (!response.ok) {
         let errMsg = `Request failed (${response.status})`;
@@ -304,7 +315,7 @@ export function AgentStudioPage() {
               Agent Studio
             </h2>
             <p className="text-xs text-[#6E6E73] mt-0.5">
-              Planner → Quality → Analyst → Visualizer → Reporter → Verifier (Live SSE)
+              Ask any business question — every answer and figure is verified automatically.
             </p>
           </div>
 
@@ -393,8 +404,8 @@ export function AgentStudioPage() {
                     Ask your data anything
                   </h3>
                   <p className="text-xs text-[#6E6E73] mt-1 max-w-sm">
-                    Our agents run exact calculations on MongoDB rows, pick the best chart, and
-                    verify every number before replying.
+                    We calculate totals, spot trends, build clear charts, and verify every figure
+                    before answering.
                   </p>
                   <div className="mt-5 flex flex-wrap justify-center gap-2 max-w-lg">
                     {SUGGESTIONS.map((q) => (
@@ -513,7 +524,7 @@ export function AgentStudioPage() {
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 disabled={running}
-                placeholder="Ask e.g. 'Show revenue by region' or 'Detect outliers'..."
+                placeholder="Ask e.g. 'Show revenue by region' or 'Top 5 products'..."
                 className="flex-1 px-4 py-2.5 rounded-xl bg-white border border-[#D2D2D7] text-sm text-[#1D1D1F] placeholder-[#86868B] focus:outline-none focus:ring-2 focus:ring-[#0071E3] focus:border-[#0071E3] transition"
               />
               <button
@@ -622,7 +633,7 @@ export function AgentStudioPage() {
                         </button>
 
                         {isExpanded && step.toolOutputPreview !== undefined && (
-                          <pre className="mt-2.5 p-2.5 rounded-lg bg-[#1D1D1F] text-[#0071E3] text-[10px] font-mono overflow-x-auto max-h-48">
+                          <pre className="mt-2.5 p-2.5 rounded-lg bg-[#1D1D1F] text-[#E5E5EA] text-[10.5px] font-mono overflow-x-auto max-h-48">
                             {JSON.stringify(step.toolOutputPreview, null, 2)}
                           </pre>
                         )}

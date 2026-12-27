@@ -2,7 +2,11 @@ import mongoose from 'mongoose';
 
 const reportChartSchema = new mongoose.Schema(
   {
-    type: { type: String, enum: ['bar', 'line', 'pie', 'scatter'], required: true },
+    type: {
+      type: String,
+      enum: ['bar', 'horizontal_bar', 'line', 'pie', 'scatter', 'radar'],
+      required: true,
+    },
     title: { type: String, required: true },
     xKey: { type: String, required: true },
     yKey: { type: String, required: true },

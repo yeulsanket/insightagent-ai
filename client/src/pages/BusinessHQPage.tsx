@@ -43,7 +43,7 @@ import { buildBusinessSnapshot } from '../lib/businessAnalytics';
 import type { ApiResponse } from '../types/auth';
 import type { DatasetDetail, DatasetRowsResponse, DatasetSummary } from '../types/dataset';
 
-const PIE_COLORS = ['#0071E3', '#0071E3', '#6E6E73', '#636366', '#5AC8FA', '#AEAEB2'];
+const PIE_COLORS = ['#0071E3', '#1D1D1F', '#6E6E73', '#AEAEB2', '#5AC8FA', '#8E8E93'];
 
 const tooltipStyle = {
   backgroundColor: '#FFFFFF',
@@ -160,16 +160,16 @@ export function BusinessHQPage() {
         {/* Executive Brand Strategy Hero */}
         <section className="blinkit-hero rounded-3xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-[#1D1D1F] text-[#0071E3] px-2.5 py-1 rounded-full">
-              <Crown className="h-3.5 w-3.5" />
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-[#1D1D1F] text-white px-2.5 py-1 rounded-full">
+              <Crown className="h-3.5 w-3.5 text-[#5AC8FA]" />
               EXECUTIVE INTELLIGENCE · 3D
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1D1D1F]">
               Your business, in three dimensions.
             </h2>
             <p className="text-sm text-[#1D1D1F]/80 font-medium">
-              Every revenue driver, margin leak, regional winner, and 3D outlier — distilled into
-              clear growth moves for your business.
+              Every revenue driver, margin win, regional leader, and growth opportunity — distilled
+              into clear next moves for your business.
             </p>
           </div>
 
@@ -568,7 +568,7 @@ export function BusinessHQPage() {
                             ? 'bg-red-600 text-white'
                             : p.priority === 'OPPORTUNITY'
                               ? 'bg-[#0071E3] text-white'
-                              : 'bg-[#1D1D1F] text-[#0071E3]'
+                              : 'bg-[#1D1D1F] text-white'
                         }`}
                       >
                         {p.priority}

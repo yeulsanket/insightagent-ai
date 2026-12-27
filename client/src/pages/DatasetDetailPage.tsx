@@ -212,16 +212,11 @@ export function DatasetDetailPage() {
   }
 
   const tabs: Array<{ key: TabKey; label: string; icon: typeof Sparkles }> = [
-    { key: 'overview', label: 'Overview & Quality', icon: Sparkles },
-    { key: 'explorer', label: 'Data Explorer', icon: TableIcon },
-    { key: 'visual', label: 'Visual EDA', icon: BarChart3 },
-    { key: 'clean', label: 'Clean & History', icon: Wand2 },
+    { key: 'overview', label: 'Overview', icon: Sparkles },
+    { key: 'explorer', label: 'Records', icon: TableIcon },
+    { key: 'visual', label: 'Charts', icon: BarChart3 },
+    { key: 'clean', label: 'Clean Data', icon: Wand2 },
   ];
-
-  const missingPct = (
-    (dataset.quality.totalNullCells / Math.max(1, dataset.rowCount * dataset.columnCount)) *
-    100
-  ).toFixed(1);
 
   return (
     <DashboardLayout>
@@ -240,15 +235,12 @@ export function DatasetDetailPage() {
               <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#1D1D1F]">
                 {dataset.name}
               </h2>
-              <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-[#F0F1F5] text-[#1D1D1F] border border-[#D2D2D7]">
-                v{dataset.version}
-              </span>
               <span className="text-[11px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-[#EBF3FC] text-[#0071E3]">
                 {dataset.fileType}
               </span>
             </div>
             <p className="text-xs text-[#6E6E73] mt-1 font-mono">
-              {dataset.originalFilename} · Stored safely in MongoDB + GridFS
+              {dataset.originalFilename}
             </p>
           </div>
 
@@ -283,47 +275,33 @@ export function DatasetDetailPage() {
           </div>
         )}
 
-        {/* KPI Cards */}
-        <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        {/* Executive KPI Cards — Only What Matters to a Business Owner */}
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div className="surface-card rounded-2xl p-4 flex items-center justify-between gap-2">
             <div>
-              <div className="text-[11px] font-semibold text-[#6E6E73]">Quality</div>
+              <div className="text-[11px] font-semibold text-[#6E6E73]">Data Confidence</div>
               <div className="font-display text-xl font-extrabold text-[#1D1D1F] mt-0.5 tabular-nums">
-                {dataset.quality.score}
-                <span className="text-[11px] text-[#86868B] font-normal">/100</span>
+                {dataset.quality.score}%
               </div>
             </div>
             <QualityRing score={dataset.quality.score} size={44} strokeWidth={4} />
           </div>
           <div className="surface-card rounded-2xl p-4">
-            <div className="text-[11px] font-semibold text-[#6E6E73]">Rows</div>
+            <div className="text-[11px] font-semibold text-[#6E6E73]">Records</div>
             <div className="font-display text-2xl font-extrabold text-[#1D1D1F] mt-1 tabular-nums">
               {dataset.rowCount.toLocaleString()}
             </div>
           </div>
           <div className="surface-card rounded-2xl p-4">
-            <div className="text-[11px] font-semibold text-[#6E6E73]">Columns</div>
+            <div className="text-[11px] font-semibold text-[#6E6E73]">Metrics Tracked</div>
             <div className="font-display text-2xl font-extrabold text-[#1D1D1F] mt-1 tabular-nums">
               {dataset.columnCount}
             </div>
           </div>
           <div className="surface-card rounded-2xl p-4">
-            <div className="text-[11px] font-semibold text-[#6E6E73]">Missing Cells</div>
-            <div className="font-display text-2xl font-extrabold text-red-600 mt-1 tabular-nums">
-              {dataset.quality.totalNullCells}
-              <span className="text-[11px] text-[#86868B] font-normal ml-1">({missingPct}%)</span>
-            </div>
-          </div>
-          <div className="surface-card rounded-2xl p-4">
-            <div className="text-[11px] font-semibold text-[#6E6E73]">Duplicates</div>
-            <div className="font-display text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">
-              {dataset.quality.duplicateRows}
-            </div>
-          </div>
-          <div className="surface-card rounded-2xl p-4">
-            <div className="text-[11px] font-semibold text-[#6E6E73]">Outliers (IQR)</div>
-            <div className="font-display text-2xl font-extrabold text-[#0071E3] mt-1 tabular-nums">
-              {dataset.quality.totalOutliers}
+            <div className="text-[11px] font-semibold text-[#6E6E73]">Readiness</div>
+            <div className="font-display text-xl font-extrabold text-[#0071E3] mt-1">
+              {dataset.quality.score >= 90 ? 'Boardroom Ready' : dataset.quality.score >= 75 ? 'Ready' : 'Needs Review'}
             </div>
           </div>
         </section>
@@ -359,9 +337,9 @@ export function DatasetDetailPage() {
                   Data Quality Breakdown
                 </h3>
                 {[
-                  { label: 'Completeness (No Nulls)', value: dataset.quality.completeness, color: 'bg-[#0071E3]' },
-                  { label: 'Uniqueness (No Duplicates)', value: dataset.quality.uniqueness, color: 'bg-[#0071E3]' },
-                  { label: 'Validity (Outlier Health)', value: dataset.quality.validity, color: 'bg-[#6E6E73]' },
+                  { label: 'Complete Records', value: dataset.quality.completeness, color: 'bg-[#0071E3]' },
+                  { label: 'Unique Entries', value: dataset.quality.uniqueness, color: 'bg-[#1D1D1F]' },
+                  { label: 'Consistent Values', value: dataset.quality.validity, color: 'bg-[#6E6E73]' },
                 ].map((item) => (
                   <div key={item.label} className="space-y-1.5">
                     <div className="flex justify-between text-xs font-medium">

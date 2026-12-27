@@ -1,3 +1,5 @@
+import { env } from '../config/env.js';
+
 export class AppError extends Error {
   constructor(message, statusCode = 500, code = 'INTERNAL_ERROR', details = undefined) {
     super(message);
@@ -38,11 +40,11 @@ export function errorHandler(err, _req, res, _next) {
     }));
   }
 
-  // Mongoose bad ObjectId
+  // Mongoose bad ObjectId (do not reflect untrusted user input)
   if (err.name === 'CastError') {
     statusCode = 400;
     code = 'INVALID_ID';
-    message = `Invalid ${err.path}: ${err.value}`;
+    message = 'Invalid resource identifier.';
   }
 
   // JWT errors
@@ -62,6 +64,9 @@ export function errorHandler(err, _req, res, _next) {
       console.warn(`[Operational ${statusCode}] ${code}: ${message}`);
     } else {
       console.error('[Server Error]', err);
+      if (env.isProd) {
+        message = 'An unexpected internal error occurred.';
+      }
     }
   }
 

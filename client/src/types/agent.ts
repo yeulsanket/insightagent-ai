@@ -1,5 +1,5 @@
 export interface ChartSpec {
-  type: 'bar' | 'line' | 'pie' | 'scatter';
+  type: 'bar' | 'horizontal_bar' | 'line' | 'pie' | 'scatter' | 'radar';
   title: string;
   xKey: string;
   yKey: string;

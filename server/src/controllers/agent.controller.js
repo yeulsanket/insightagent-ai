@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { z } from 'zod';
 import { DatasetRow } from '../models/DatasetRow.js';
 import { AnalysisSession } from '../models/AnalysisSession.js';
@@ -50,7 +51,14 @@ export const analyzeStream = async (req, res, next) => {
 
   try {
     if (sessionId) {
-      session = await AnalysisSession.findOne({ _id: sessionId, ownerId: req.user._id });
+      if (!mongoose.isValidObjectId(sessionId)) {
+        throw new AppError('Invalid session identifier.', 400, 'INVALID_ID');
+      }
+      session = await AnalysisSession.findOne({
+        _id: sessionId,
+        ownerId: req.user._id,
+        datasetId: dataset._id,
+      });
     }
     if (!session) {
       session = await AnalysisSession.create({
@@ -151,7 +159,10 @@ export const analyzeStream = async (req, res, next) => {
 
 export const listSessions = asyncHandler(async (req, res) => {
   const filter = { ownerId: req.user._id };
-  if (req.query.datasetId) {
+  if (req.query.datasetId !== undefined && req.query.datasetId !== '') {
+    if (typeof req.query.datasetId !== 'string' || !mongoose.isValidObjectId(req.query.datasetId)) {
+      throw new AppError('Invalid datasetId query parameter.', 400, 'INVALID_ID');
+    }
     filter.datasetId = req.query.datasetId;
   }
 
@@ -205,7 +216,12 @@ export const deleteSession = asyncHandler(async (req, res) => {
 
 export const listRuns = asyncHandler(async (req, res) => {
   const filter = { ownerId: req.user._id };
-  if (req.query.datasetId) filter.datasetId = req.query.datasetId;
+  if (req.query.datasetId !== undefined && req.query.datasetId !== '') {
+    if (typeof req.query.datasetId !== 'string' || !mongoose.isValidObjectId(req.query.datasetId)) {
+      throw new AppError('Invalid datasetId query parameter.', 400, 'INVALID_ID');
+    }
+    filter.datasetId = req.query.datasetId;
+  }
 
   const runs = await AgentRun.find(filter)
     .sort({ createdAt: -1 })
