@@ -1,4 +1,12 @@
-import { isNullish } from '../services/eda.service.js';
+function isNullish(val) {
+  if (val === null || val === undefined) return true;
+  if (typeof val === 'number') return Number.isNaN(val);
+  if (typeof val === 'string') {
+    const t = val.trim().toLowerCase();
+    return t === '' || t === 'null' || t === 'nan' || t === 'n/a' || t === 'na' || t === 'undefined';
+  }
+  return false;
+}
 
 function round(num, digits = 2) {
   if (!Number.isFinite(num)) return 0;

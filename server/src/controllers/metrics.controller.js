@@ -1,9 +1,8 @@
 import { Dataset } from '../models/Dataset.js';
 import { AgentRun } from '../models/AgentRun.js';
 import { Report } from '../models/Report.js';
-import { asyncHandler } from '../utils/asyncHandler.js';
 
-export const getMetrics = asyncHandler(async (req, res) => {
+export const getMetrics = async (req, res) => {
   const ownerId = req.user._id;
 
   const [datasetAgg, runAgg, reportAgg, recentRuns] = await Promise.all([
@@ -124,4 +123,4 @@ export const getMetrics = asyncHandler(async (req, res) => {
       })),
     },
   });
-});
+};

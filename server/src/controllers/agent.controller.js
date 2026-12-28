@@ -3,9 +3,8 @@ import { z } from 'zod';
 import { DatasetRow } from '../models/DatasetRow.js';
 import { AnalysisSession } from '../models/AnalysisSession.js';
 import { AgentRun } from '../models/AgentRun.js';
-import { getOwnedDatasetDoc } from '../services/dataset.service.js';
+import { getOwnedDatasetDoc } from './dataset.controller.js';
 import { runAgentPipeline } from '../agents/orchestrator.js';
-import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 export const analyzeBodySchema = z.object({
@@ -157,7 +156,7 @@ export const analyzeStream = async (req, res, next) => {
   }
 };
 
-export const listSessions = asyncHandler(async (req, res) => {
+export const listSessions = async (req, res) => {
   const filter = { ownerId: req.user._id };
   if (req.query.datasetId !== undefined && req.query.datasetId !== '') {
     if (typeof req.query.datasetId !== 'string' || !mongoose.isValidObjectId(req.query.datasetId)) {
@@ -185,9 +184,9 @@ export const listSessions = asyncHandler(async (req, res) => {
       })),
     },
   });
-});
+};
 
-export const getSession = asyncHandler(async (req, res) => {
+export const getSession = async (req, res) => {
   const session = await AnalysisSession.findOne({
     _id: req.params.id,
     ownerId: req.user._id,
@@ -198,9 +197,9 @@ export const getSession = asyncHandler(async (req, res) => {
     success: true,
     data: { session: session.toJSON() },
   });
-});
+};
 
-export const deleteSession = asyncHandler(async (req, res) => {
+export const deleteSession = async (req, res) => {
   const session = await AnalysisSession.findOneAndDelete({
     _id: req.params.id,
     ownerId: req.user._id,
@@ -212,9 +211,9 @@ export const deleteSession = asyncHandler(async (req, res) => {
     success: true,
     message: 'Session deleted.',
   });
-});
+};
 
-export const listRuns = asyncHandler(async (req, res) => {
+export const listRuns = async (req, res) => {
   const filter = { ownerId: req.user._id };
   if (req.query.datasetId !== undefined && req.query.datasetId !== '') {
     if (typeof req.query.datasetId !== 'string' || !mongoose.isValidObjectId(req.query.datasetId)) {
@@ -247,9 +246,9 @@ export const listRuns = asyncHandler(async (req, res) => {
       })),
     },
   });
-});
+};
 
-export const getRun = asyncHandler(async (req, res) => {
+export const getRun = async (req, res) => {
   const run = await AgentRun.findOne({ _id: req.params.id, ownerId: req.user._id });
   if (!run) throw new AppError('Agent run not found.', 404, 'RUN_NOT_FOUND');
 
@@ -257,4 +256,4 @@ export const getRun = asyncHandler(async (req, res) => {
     success: true,
     data: { run: run.toJSON() },
   });
-});
+};
