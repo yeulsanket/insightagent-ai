@@ -37,7 +37,7 @@ if (!parsed.success) {
   for (const issue of parsed.error.issues) {
     console.error(`  - ${issue.path.join('.')}: ${issue.message}`);
   }
-  console.error('Tip: Copy server/.env.example to server/.env and fill in the values.');
+  console.error('Tip: Check required environment variables in server/.env.');
   process.exit(1);
 }
 

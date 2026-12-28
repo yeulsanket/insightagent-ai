@@ -31,7 +31,7 @@ A simple, clean **MERN + AI** web app that turns Excel, CSV, or JSON sales files
 ## Run Locally
 
 ### 1. Environment Setup
-Create `server/.env` (copy from `server/.env.example`) and add:
+Create `server/.env` and add:
 - `MONGODB_URI` — your MongoDB Atlas connection string
 - `JWT_ACCESS_SECRET` & `JWT_REFRESH_SECRET` — two different random strings (≥ 16 chars)
 - `GEMINI_API_KEY` *(optional — works with the built-in deterministic engine if omitted)*
