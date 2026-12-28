@@ -57,9 +57,3 @@ npm start
 - **App:** `http://localhost:5000`
 - **API Health:** `http://localhost:5000/api/health`
 - **API Docs:** `http://localhost:5000/api/docs`
-
-### 4. Run Tests
-```bash
-cd server
-npm test
-```
